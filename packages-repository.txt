@@ -127,3 +127,4 @@ ncdu
 iw
 perl-lwp-protocol-https
 tar-scripts
+mkcert
