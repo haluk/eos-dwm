@@ -5,7 +5,7 @@ sudo sed -i 's/^#\(export FREETYPE_PROPERTIES="truetype:interpreter-version=40"\
 fc-cache -fv
 
 # docker
-sudo pacman -S docker docker-compose
+sudo pacman -S docker docker-compose docker-buildx
 sudo systemctl start docker
 sudo groupadd docker
 sudo gpasswd -a $USER docker
