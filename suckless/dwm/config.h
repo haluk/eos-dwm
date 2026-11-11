@@ -276,7 +276,7 @@ static const char *downvol[] = { "amixer", "-q", "sset", "Master", "5%-", NULL }
 static const char *mutevol[] = { "amixer", "-q", "sset", "Master", "toggle", NULL };
 
 /* commands */
-static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
+static char dmenumon[8]; /* component of dmenucmd, manipulated in spawn() */
 static const char *dmenucmd[] = {
 	"dmenu_run",
 	"-m", dmenumon,

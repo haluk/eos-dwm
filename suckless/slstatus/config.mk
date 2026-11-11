@@ -1,5 +1,5 @@
 # slstatus version
-VERSION = 1.0
+VERSION = 1.1
 
 # customize below to fit your system
 
@@ -7,8 +7,8 @@ VERSION = 1.0
 PREFIX = $(HOME)/.local/build/slstatus
 MANPREFIX = $(PREFIX)/share/man
 
-X11INC = /usr/X11R6/include
-X11LIB = /usr/X11R6/lib
+X11INC = /usr/include/X11
+X11LIB = /usr/lib/X11
 
 # flags
 CPPFLAGS = -I$(X11INC) -D_DEFAULT_SOURCE -DVERSION=\"${VERSION}\"

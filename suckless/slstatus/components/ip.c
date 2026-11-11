@@ -1,6 +1,7 @@
 /* See LICENSE file for copyright and license details. */
 #include <ifaddrs.h>
 #include <netdb.h>
+#include <net/if.h>
 #include <stdio.h>
 #include <string.h>
 #if defined(__OpenBSD__)
@@ -29,18 +30,20 @@ ip(const char *interface, unsigned short sa_family)
 	for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
 		if (!ifa->ifa_addr)
 			continue;
+		if (strcmp(ifa->ifa_name, interface) ||
+		    ifa->ifa_addr->sa_family != sa_family)
+			continue;
 
-		s = getnameinfo(ifa->ifa_addr, sizeof(struct sockaddr_in6),
+		s = getnameinfo(ifa->ifa_addr,
+		                (sa_family == AF_INET) ? sizeof(struct sockaddr_in)
+		                                       : sizeof(struct sockaddr_in6),
 		                host, NI_MAXHOST, NULL, 0, NI_NUMERICHOST);
-		if (!strcmp(ifa->ifa_name, interface) &&
-		    (ifa->ifa_addr->sa_family == sa_family)) {
-			freeifaddrs(ifaddr);
-			if (s != 0) {
-				warn("getnameinfo: %s", gai_strerror(s));
-				return NULL;
-			}
-			return bprintf("%s", host);
+		freeifaddrs(ifaddr);
+		if (s != 0) {
+			warn("getnameinfo: %s", gai_strerror(s));
+			return NULL;
 		}
+		return bprintf("%s", host);
 	}
 
 	freeifaddrs(ifaddr);
@@ -58,4 +61,29 @@ const char *
 ipv6(const char *interface)
 {
 	return ip(interface, AF_INET6);
+}
+
+const char *
+up(const char *interface)
+{
+	struct ifaddrs *ifaddr, *ifa;
+
+	if (getifaddrs(&ifaddr) < 0) {
+		warn("getifaddrs:");
+		return NULL;
+	}
+
+	for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
+		if (!ifa->ifa_addr)
+			continue;
+
+		if (!strcmp(ifa->ifa_name, interface)) {
+			freeifaddrs(ifaddr);
+			return ifa->ifa_flags & IFF_UP ? "up" : "down";
+		}
+	}
+
+	freeifaddrs(ifaddr);
+
+	return NULL;
 }

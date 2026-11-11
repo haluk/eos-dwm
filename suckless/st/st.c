@@ -701,19 +701,21 @@ execsh(char *cmd, char **args)
 void
 sigchld(int a)
 {
-	int stat;
+	int stat, olderrno;
 	pid_t p;
 
-	while ((p = waitpid(-1, &stat, WNOHANG)) > 0) {
+	olderrno = errno;
+
+	while ((p = waitpid(-1, &stat, WNOHANG)) > 0 || (p < 0 && errno == EINTR)) {
 		if (p == pid) {
 
-			if (WIFEXITED(stat) && WEXITSTATUS(stat))
-				die("child exited with status %d\n", WEXITSTATUS(stat));
-			else if (WIFSIGNALED(stat))
-				die("child terminated due to signal %d\n", WTERMSIG(stat));
+			if ((WIFEXITED(stat) && WEXITSTATUS(stat)) || WIFSIGNALED(stat))
+				_exit(1);
 			_exit(0);
 		}
 	}
+
+	errno = olderrno;
 }
 
 void
@@ -963,6 +965,9 @@ void
 tsetdirt(int top, int bot)
 {
 	int i;
+
+	if (term.row <= 0)
+		return;
 
 	LIMIT(top, 0, term.row-1);
 	LIMIT(bot, 0, term.row-1);
@@ -1232,8 +1237,10 @@ tsetchar(Rune u, const Glyph *attr, int x, int y)
 			term.line[y][x+1].mode &= ~ATTR_WDUMMY;
 		}
 	} else if (term.line[y][x].mode & ATTR_WDUMMY) {
-		term.line[y][x-1].u = ' ';
-		term.line[y][x-1].mode &= ~ATTR_WIDE;
+		if (x > 0) {
+			term.line[y][x-1].u = ' ';
+			term.line[y][x-1].mode &= ~ATTR_WIDE;
+		}
 	}
 
 	term.dirty[y] = 1;
@@ -2426,6 +2433,7 @@ eschandle(uchar ascii)
 		resettitle();
 		xloadcols();
 		xsetmode(0, MODE_HIDE);
+		xsetmode(0, MODE_BRCKTPASTE);
 		if (!IS_SET(MODE_ALTSCREEN)) {
 			term.scr = 0;
 			term.histi = 0;
@@ -2772,9 +2780,9 @@ draw(void)
 	/* adjust cursor position */
 	LIMIT(term.ocx, 0, term.col-1);
 	LIMIT(term.ocy, 0, term.row-1);
-	if (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY)
+	if (term.ocx > 0 && (term.line[term.ocy][term.ocx].mode & ATTR_WDUMMY))
 		term.ocx--;
-	if (term.line[term.c.y][cx].mode & ATTR_WDUMMY)
+	if (cx > 0 && (term.line[term.c.y][cx].mode & ATTR_WDUMMY))
 		cx--;
 
 	drawregion(0, 0, term.col, term.row);

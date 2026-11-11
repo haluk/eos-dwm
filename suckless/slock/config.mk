@@ -1,10 +1,10 @@
 # slock version
-VERSION = 1.4
+VERSION = 1.7
 
 # Customize below to fit your system
 
 # paths
-PREFIX = $(HOME)/.local/build/slock
+PREFIX = $(HOME)/.local/build/dwm
 MANPREFIX = ${PREFIX}/share/man
 
 X11INC = /usr/include/X11

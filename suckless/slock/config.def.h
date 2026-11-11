@@ -36,7 +36,7 @@ static const int blurRadius = 5;
 static const int pixelSize = 10;
 
 /* time in seconds before the monitor shuts down */
-static const int monitortime = 5;
+static int monitortime = 5;
 
 static short int blocks_enabled = 1; // 0 = don't show blocks
 static const int blocks_width = 0; // 0 = full width

@@ -89,6 +89,8 @@
 			if (c->addr == addr)
 				break;
 		}
+		if (c == NULL)
+			return;
 		c->val = val;
 	}
 
@@ -209,11 +211,14 @@
 					close(afd);
 					return NULL;
 				}
+				close(afd);
+				return bprintf("%d", v & 0xff);
 			}
 		}
 
 		close(afd);
+		warn("vol_perc: no 'vol' mixer device");
 
-		return bprintf("%d", v & 0xff);
+		return NULL;
 	}
 #endif

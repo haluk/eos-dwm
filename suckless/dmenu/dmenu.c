@@ -1,6 +1,7 @@
 /* See LICENSE file for copyright and license details. */
 #include <ctype.h>
 #include <locale.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,6 +88,9 @@ static size_t nextrune(int inc);
 static void movewordedge(int dir);
 static void keypress(XKeyEvent *ev);
 static void paste(void);
+static void printitem(struct item *item);
+static void printtext(char *text);
+static void printcurrent(unsigned int state);
 static void readstdin(void);
 static void run(void);
 static void setup(void);
@@ -138,10 +142,12 @@ cleanup(void)
 	XUngrabKeyboard(dpy, CurrentTime);
 	for (i = 0; i < SchemeLast; i++)
 		drw_scm_free(drw, scheme[i], 2);
+
 	for (i = 0; items && items[i].text; ++i) {
 		free(items[i].text);
 	}
 	free(items);
+
 	drw_free(drw);
 	XSync(dpy, False);
 	XCloseDisplay(dpy);
@@ -162,6 +168,7 @@ static int
 drawitem(struct item *item, int x, int y, int w)
 {
 	int r;
+
 	char *text = item->text;
 
 	if (item == sel)
@@ -233,7 +240,7 @@ drawmenu(void)
 		for (item = curr; item != next; item = item->right) {
 			drawitem(item, x, y += bh, mw - x);
 		}
-	} else if (matches) {
+	} else if (matches && curr) {
 		/* draw horizontal list */
 		x += inputw;
 		w = TEXTW("<");
@@ -358,7 +365,7 @@ match(void)
 	curr = sel = matches;
 
 	if (instant && matches && matches==matchend && !lsubstr) {
-		puts(matches->text);
+		printitem(matches);
 		cleanup();
 		exit(0);
 	}
@@ -507,7 +514,7 @@ keypress(XKeyEvent *ev)
 	switch(ksym) {
 	default:
 insert:
-		if (!iscntrl((unsigned char)*buf))
+		if (len > 0 && !iscntrl((unsigned char)*buf))
 			insert(buf, len);
 		break;
 	case XK_Delete:
@@ -582,7 +589,7 @@ insert:
 		break;
 	case XK_Return:
 	case XK_KP_Enter:
-		puts((sel && !(ev->state & ShiftMask)) ? sel->text : text);
+		printcurrent(ev->state);
 		if (!(ev->state & ControlMask)) {
 			cleanup();
 			exit(0);
@@ -640,6 +647,35 @@ paste(void)
 }
 
 static void
+printitem(struct item *item)
+{
+	if (!item)
+		return;
+
+	puts(item->text);
+}
+
+static void
+printtext(char *text)
+{
+	if (!text || !strlen(text))
+		return;
+
+	puts(text);
+}
+
+static void
+printcurrent(unsigned int state)
+{
+	if (sel && !(state & ShiftMask))
+	{
+		printitem(sel);
+	} else {
+		printtext(text);
+	}
+}
+
+static void
 readstdin(void)
 {
 	char *line = NULL;
@@ -656,12 +692,13 @@ readstdin(void)
 	for (i = 0; (len = getline(&line, &linesiz, stdin)) != -1; i++) {
 		if (i + 1 >= itemsiz) {
 			itemsiz += 256;
+			if (itemsiz > SIZE_MAX / sizeof(*items))
+				die("too many items");
 			if (!(items = realloc(items, itemsiz * sizeof(*items))))
 				die("cannot realloc %zu bytes:", itemsiz * sizeof(*items));
 		}
-		if (line[len - 1] == '\n')
+		if (len > 0 && line[len - 1] == '\n')
 			line[len - 1] = '\0';
-
 		if (!(items[i].text = strdup(line)))
 			die("strdup:");
 		items[i].out = 0;
@@ -741,6 +778,8 @@ setup(void)
 #ifdef XINERAMA
 	i = 0;
 	if (parentwin == root && (info = XineramaQueryScreens(dpy, &n))) {
+		if (n < 1)
+			die("Xinerama reported no screens");
 		XGetInputFocus(dpy, &w, &di);
 		if (mon >= 0 && mon < n)
 			i = mon;
@@ -763,6 +802,9 @@ setup(void)
 			for (i = 0; i < n; i++)
 				if (INTERSECT(x, y, 1, 1, info[i]) != 0)
 					break;
+		/* fallback to the first screen if there is no intersection */
+		if (i >= n)
+			i = 0;
 
 		x = info[i].x_org;
 		y = info[i].y_org + (topbar ? 0 : info[i].height - mh);
@@ -801,8 +843,9 @@ setup(void)
 	if ((xim = XOpenIM(dpy, NULL, NULL, NULL)) == NULL)
 		die("XOpenIM failed: could not open input device");
 
-	xic = XCreateIC(xim, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
-	                XNClientWindow, win, XNFocusWindow, win, NULL);
+	if ((xic = XCreateIC(xim, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+	                     XNClientWindow, win, XNFocusWindow, win, NULL)) == NULL)
+		die("XCreateIC failed: could not obtain input context");
 
 	XMapRaised(dpy, win);
 	if (embed) {
@@ -911,6 +954,10 @@ main(int argc, char *argv[])
 			colors[SchemeSel][ColBg] = argv[++i];
 		else if (!strcmp(argv[i], "-sf"))  /* selected foreground color */
 			colors[SchemeSel][ColFg] = argv[++i];
+		else if (!strcmp(argv[i], "-ob"))  /* outline background color */
+			colors[SchemeOut][ColBg] = argv[++i];
+		else if (!strcmp(argv[i], "-of"))  /* outline foreground color */
+			colors[SchemeOut][ColFg] = argv[++i];
 		else {
 			usage();
 		}

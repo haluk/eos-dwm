@@ -3,7 +3,7 @@
 [![Codeberg](https://img.shields.io/badge/Hosted_at-Codeberg-%232185D0?style=flat-square&logo=CodeBerg)](https://codeberg.org/nsxiv/nsxiv)
 [![tags](https://img.shields.io/github/v/tag/nsxiv/nsxiv?style=flat-square)](https://codeberg.org/nsxiv/nsxiv/tags)
 [![license](https://img.shields.io/badge/license-GPL--2.0%2B-lightgreen?style=flat-square)](https://codeberg.org/nsxiv/nsxiv/src/branch/master/LICENSE)
-[![loc](https://img.shields.io/tokei/lines/github/nsxiv/nsxiv?color=red&style=flat-square)](https://codeberg.org/nsxiv/nsxiv)
+[![loc](https://img.shields.io/endpoint?url=https://ghloc.vercel.app/api/nsxiv/nsxiv/badge?filter=.c$,.h$&color=red&style=flat-square&label=Lines%20of%20Code)](https://codeberg.org/nsxiv/nsxiv)
 
 **Neo (or New or Not) Simple (or Small or Suckless) X Image Viewer**
 --------------------------------------------------------------------
@@ -27,7 +27,7 @@ Features
 --------
 
 * Basic image operations like zooming, panning, rotating
-* Basic support for animated/multi-frame images (**requires Imlib2 v1.8.0 or above**)
+* Basic support for animated/multi-frame images
 * Thumbnail mode: grid of selectable previews of all images
 * Ability to cache thumbnails for fast re-loading
 * Automatically refreshing modified images
@@ -67,7 +67,7 @@ Dependencies
 nsxiv requires the following software to be installed:
 
   * X11
-  * Imlib2 (built with X11 support)
+  * Imlib2 (version 1.11 or later, built with X11 support)
 
 The following dependencies are optional:
 
