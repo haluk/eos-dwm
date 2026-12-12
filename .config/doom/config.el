@@ -238,3 +238,17 @@
         (with-selected-window (car winprops)
           (pdf-view-goto-page (or (image-mode-window-get 'page t) 1))))))
   (advice-add 'pdf-view-new-window-function :override #'my/pdf-view-new-window-function))
+
+;; pdf-tools: double-click runs SyncTeX backward search, which errors on PDFs not
+;; built by LaTeX and blocks word selection. Keep C-click for TeX PDFs.
+(after! pdf-sync
+  (define-key pdf-sync-minor-mode-map [double-mouse-1] nil))
+
+;; pdf-tools + evil: selecting text activates the mark, which still triggers
+;; `evil-visual-activate-hook', so `y' runs `evil-yank' on the raw PDF buffer
+;; (pastes "%" from "%PDF-"). evil-collection's own removal does not take effect.
+(defun my/pdf-no-evil-visual ()
+  (when (and evil-local-mode (derived-mode-p 'pdf-view-mode))
+    (remove-hook 'activate-mark-hook #'evil-visual-activate-hook t)))
+(add-hook 'evil-local-mode-hook #'my/pdf-no-evil-visual 90)
+(add-hook 'pdf-view-mode-hook #'my/pdf-no-evil-visual 90)
