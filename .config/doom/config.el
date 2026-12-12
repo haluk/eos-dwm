@@ -214,3 +214,27 @@
   :custom
   (aidermacs-default-chat-mode 'architect)
   (aidermacs-default-model "openrouter/meta-llama/llama-3.3-70b-instruct:free"))
+
+;; pdf-tools: `pdf-view-new-window-function' stores the overlay in the *selected*
+;; window's winprops instead of the ones it was given, so overlays get crossed
+;; between windows (frozen/wrong-window PDF scrolling). Pass WINPROPS explicitly.
+(after! pdf-view
+  (defun my/pdf-view-new-window-function (winprops)
+    (let ((ol (image-mode-window-get 'overlay winprops)))
+      (if ol
+          (progn (setq ol (copy-overlay ol))
+                 (move-overlay ol (point-min) (point-max)))
+        (setq ol (make-overlay (point-min) (point-max) nil t))
+        (overlay-put ol 'pdf-view t))
+      (overlay-put ol 'window (car winprops))
+      (unless (windowp (car winprops)) (delete-overlay ol))
+      (image-mode-window-put 'overlay ol winprops)
+      (dolist (ov (overlays-in (point-min) (point-max)))
+        (when (and (windowp (overlay-get ov 'window))
+                   (not (window-live-p (overlay-get ov 'window))))
+          (delete-overlay ov)))
+      (when (and (windowp (car winprops))
+                 (null (image-mode-window-get 'image winprops)))
+        (with-selected-window (car winprops)
+          (pdf-view-goto-page (or (image-mode-window-get 'page t) 1))))))
+  (advice-add 'pdf-view-new-window-function :override #'my/pdf-view-new-window-function))
